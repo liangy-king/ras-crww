@@ -9,161 +9,128 @@ export const cast = {
 export const bandmates = ['momoka', 'subaru', 'tomo', 'rupa'];
 
 export const training = [
-  { id: 'skill', name: '技巧', action: '个人练习', description: '和桃香拆开那句总是抢拍的副歌。', icon: 'pick', score: 1 },
-  { id: 'bond', name: '默契', action: '全团合练', description: '跟着昴和 Rupa 走一遍节奏。', icon: 'pulse', score: 1 },
-  { id: 'stage', name: '舞台感', action: '舞台彩排', description: '和智试返听，练习在灯光下进歌。', icon: 'lights', score: 2 },
+  { id: 'skill', name: '技巧', action: '个人练习', description: '慢一遍，找准进歌的位置。', icon: 'pick', points: 1 },
+  { id: 'bond', name: '默契', action: '乐队合练', description: '先听清队友的节奏，再开口。', icon: 'pulse', points: 1 },
+  { id: 'stage', name: '舞台感', action: '走位试音', description: '试着从台上看向台下。', icon: 'lights', points: 2 },
 ];
 
-export const days = [
+export const chapters = [
   {
-    title: '捡来的二十分钟', place: '川崎 · 排练室', time: '周一 20:14', focus: 'nina',
+    episode: '01', japanese: '東京ワッショイ', title: '在川崎遇见桃香',
+    place: '川崎站东口', focus: 'nina', still: 'episode-01', track: 'box',
     lines: [
-      ['旁白', '无刺有刺的群里，桃香转来一条消息。川崎的第七出口 Livehouse 临时空出了周日晚的二十分钟。回复期限是今晚。'],
-      ['桃香', '搬琴、接线，先扣七分钟。仁菜，你上回在群里发了半首歌吧？唱给我们听听。'],
-      ['智', '又要加歌？可以。拜托在演出前一天把谱给我。'],
-      ['仁菜', '我有写完！只是录到一半电车来了。……您别用那种眼神看我。'],
-      ['昴', '桃香姐，她说「您」了。趁她还客气，赶紧把麦克风递过去。'],
-      ['旁白', '仁菜把线插错了口。桃香接过去，换了个插孔，也没笑她。仁菜等灯一亮就开口，第一句硬是唱快了半拍。'],
+      ['旁白', '井芹仁菜从熊本一个人来到川崎。第一晚，她连新住处的门都进不去。手机快没电了，她拖着行李回到车站。'],
+      ['旁白', '站前有人在弹吉他。是《空の箱》。仁菜一路听着这首歌来到这里，连前奏都不会认错。弹琴的人正是河原木桃香。'],
+      ['仁菜', '您是桃香吧？我还在熊本的时候，就一直听您的歌。'],
+      ['旁白', '仁菜渐渐知道，桃香早已退出 Diamond Dust，也打算离开这里。到了告别的时候，仁菜还是追了出去。'],
+      ['仁菜', '你明明还会弹这首歌！就这样回去，我连那天为什么非要来这儿都说不清。', 'thorn'],
+      ['旁白', '又回到站前广场。桃香抱起吉他，仁菜站到麦克风前。这一次，桃香给她伴奏。'],
     ],
-    prompt: '要给周日的演出留一首新歌吗？',
+    prompt: '等吉他的前奏响起来，仁菜想把这首歌唱给谁听？',
     choices: [
-      { label: '把录音给桃香，问她能不能写一段吉他。', person: 'momoka', reply: '桃香听了两遍，只把最后一句哼了出来。「那里别再加字。给我留两拍。」' },
-      { label: '请昴试一个大家都能跟上的开场。', person: 'subaru', reply: '昴在琴凳上敲了四下。「可以。但这四下以后，先听仁菜唱完一句再进。」' },
+      { label: '先看一眼给自己伴奏的桃香。', person: 'momoka', reply: '桃香指尖压上第一根弦，向麦克风偏了偏下巴。轮到仁菜了。' },
+      { label: '看着台下，把第一句唱出去。', reply: '广场上有人停下来。仁菜攥紧麦克风，到第一句才发现手一直在抖。' },
     ],
+    after: '那一夜，仁菜和桃香在川崎站前合唱了《空の箱》。桃香留下来，后来又把鼓手安和昴介绍给仁菜。三个人用「新川崎（仮）」的名字开始排练。后来，智和 Rupa 也找上了她们。',
   },
   {
-    title: '先别把那句删掉', place: '川崎 · 排练室', time: '周二 21:06', focus: 'tomo',
+    episode: '07', japanese: '名前をつけてやる', title: '给我们的乐队起名',
+    place: '诹访 · clubrockhearts', focus: 'momoka', still: 'episode-07', track: 'nameless',
     lines: [
-      ['智', '二十七秒开始快了。到最后一句，你已经没气了。要不划掉？'],
-      ['仁菜', '我特地写在那里的！你可以说我唱得烂，怎么能直接划掉啊？', 'thorn'],
-      ['Rupa', '智，昨天收班以后，你不是又录了一个版本吗？给仁菜听一下吧。'],
-      ['旁白', '智把琴上的录音调出来。原来最吵的地方，键盘空了两拍。仁菜站着没动，手指在麦克风上换了个位置。'],
-      ['桃香', '词留下。先把拍子唱对。你刚才跟智吵架时的气倒是够长。'],
-      ['仁菜', '……再来一遍。别从副歌开始，前面那句我也抢了。'],
+      ['旁白', '智和 Rupa 加入以后，五个人坐上去长野的车。这是她们五人第一次同台，节目单上还没有一个大家都认同的名字。'],
+      ['昴', '所以待会儿主持人问我们叫什么，我要说「等一下，我们车上没商量完」吗？'],
+      ['桃香', '先把演出做好。还有，别把这场当成赌上一切。以后还多的是。'],
+      ['仁菜', '对桃香来说，也许这只是好多场里的其中一场。可我还剩几件事能拿来赌啊？', 'thorn'],
+      ['旁白', '轮到五个人上台。仁菜扫了一眼观众，看到台下一件印着「トゲナシトゲアリ」的 T 恤。'],
+      ['旁白', '她临场喊出了这个名字。然后当着队友和观众的面，说自己要退掉补习班，继续做乐队。桃香显然没料到她会在这里说。'],
     ],
-    prompt: '你想留下哪种副歌？',
+    prompt: '新名字已经喊出口。第一拍免不了要和身后的四个人一起数。',
     choices: [
-      { label: '请桃香陪自己把最后一句唱一遍。', person: 'momoka', reply: '桃香没唱歌词，只在第二遍进了吉他。仁菜听见两个人中间刚好有一口气的距离。' },
-      { label: '让智把空下来的两拍写进谱子。', person: 'tomo', reply: '智拿铅笔标了两拍空白。「这次记住。空拍也是谱子的一部分。」' },
+      { label: '转向昴，用鼓棒确认预备拍。', person: 'subaru', reply: '昴挑了挑眉，嘴型比了句「下台再说」。鼓棒抬起来，该数拍了。' },
+      { label: '去看智的手，等键盘准备好。', person: 'tomo', reply: '智没抬头，手指在琴键上停了一下。「能进了。」' },
     ],
+    after: '五个人用「无刺有刺」这个名字唱完了《名もなき何もかも》。仁菜和桃香没就乐队的以后达成一致。后来，她们把这件事摊开说了，乐队才一起走向更大的舞台。',
   },
   {
-    title: '桥下的录音', place: '多摩川 · 铁桥下', time: '周三 22:02', focus: 'momoka',
+    episode: '11', japanese: '世界のまん中', title: '站到世界的正中央',
+    place: 'BAYCAMP · FREE THROW GARDEN', focus: 'subaru', still: 'band-room', track: 'catharsis',
     lines: [
-      ['旁白', '排练后，仁菜和桃香绕到铁桥下面。仁菜把手机举起来，一辆回送电车把两个人说的话全盖住了。'],
-      ['仁菜', '我录了四次。第一次没按录音，第二次唱太小声，第三次有人遛狗。最后一次就是群里那个。'],
-      ['桃香', '行啊。那第五遍呢？现在又没有人遛狗。'],
-      ['仁菜', '桃香姐，你有时候真会装作听不懂。……你站远一点，我就唱。'],
+      ['旁白', '仁菜曾回熊本面对父母和过去。回来以后，她和队友一起准备 BAYCAMP。那首新歌有她自己写的词。'],
+      ['桃香', '这回是你写的词。上去以后，听不清就看我这里，速度别自己偷偷往前赶。'],
+      ['智', '第二段进副歌前会空一下。记得呼吸。我已经在谱上圈过了。'],
+      ['旁白', '看到比以往更大的场地，昴也想清楚了，她接下来要认真面对自己想做的事。比起把自己演成合适的样子，此刻她想坐在鼓后。'],
+      ['昴', '台下那么多人，你偏偏要挑这时候紧张？嗯，我也是。'],
+      ['仁菜', '我写的时候就没想着讨谁喜欢。现在人多了，我也不改。', 'thorn'],
+      ['旁白', '音乐节上，Diamond Dust 也登场了。等轮到无刺有刺，五人带着《空白とカタルシス》站上舞台。'],
     ],
-    events: {
-      person: 'momoka',
-      high: ['桃香', '行，站这儿够远了吧？星期天我把失真关掉。你想唱多大声都行，我听着你进。'],
-      low: ['桃香', '明天带两份歌词吧。刚刚那辆车太吵，你唱的最后一个字我没听清。'],
-    },
-    prompt: '末班车快到了，仁菜拿起手机。',
+    prompt: '上台之前，还有时间向一位队友确认信号。',
     choices: [
-      { label: '把桥下的完整录音发给桃香。', person: 'momoka', reply: '她没回字，只回了一个八拍的吉他录音。第七、第八拍里，真的什么也没弹。' },
-      { label: '请 Rupa 明天试一段低音，接上被电车打断的地方。', person: 'rupa', reply: 'Rupa 回了一张谱纸的照片。左上角已经写着「从仁菜换气那儿开始」。' },
-      { label: '收起手机，把最后一句留到明天再唱。', reply: '车窗上映出仁菜的脸。她没有打开录音，只把最后那句默背了一遍。' },
+      { label: '跟昴对一下第一拍。', person: 'subaru', reply: '昴转了半圈鼓棒，最后老老实实举了起来。「还是这个手势。你看得见吧？」' },
+      { label: '请 Rupa 帮忙听一下低频。', person: 'rupa', reply: 'Rupa 拨了一下最低的那根弦，等震动停下来才点头。「这个位置听得清。」' },
     ],
+    after: '无刺有刺在音乐节留下了自己的声音，随后和事务所签约，开始认真准备发行。正式出道也带来了新的问题。网上有人关注她们，真正听她们新歌和买票的人却没想象中那么多。',
   },
   {
-    title: '坏掉的返听', place: '第七出口 Livehouse', time: '周四 19:52', focus: 'rupa',
+    episode: '13', japanese: 'ロックンロールは鳴り止まないっ', title: '摇滚乐永不停息',
+    place: "川崎 · CLUB CITTA’", focus: 'nina', still: 'episode-13', track: 'fate',
     lines: [
-      ['旁白', '到了场地，左边的返听果然有杂音。台下没人，只摆着五六张没展开的椅子。'],
-      ['昴', '这么近啊。要是我掉一根鼓棒，第一排都能帮我捡。谁也不准把它带走。'],
-      ['仁菜', '我听不见自己了！你们都听得见？那刚才怎么没人跟我说跑调了？', 'thorn'],
-      ['智', '我说了。两遍。你过来，我这边的返听是好的。'],
-      ['Rupa', '先把耳塞拔掉一只吧。然后我把箱子往你那边转一点。没事，刚才台下只有我们。'],
-      ['旁白', '仁菜站在两根线的中间。音响师在后台拉线，台上的红灯亮着，等着下一句。'],
+      ['旁白', '无刺有刺与 Diamond Dust 的对邦临近。对面的票早已售罄，自家卖出的还不到预想的一半。仁菜不愿靠对方的名气把这一场撑起来。'],
+      ['仁菜', '要是今天只能卖这么多，那也让我亲眼看看这几个愿意来的。'],
+      ['旁白', '五人选择按自己的意愿走下去。签约时的期待、没卖出去的票和两个乐队之间的较劲，都还在那里。所有人还是照约定到了后台。'],
+      ['桃香', '我去台上确认一下。仁菜，你待会儿记得看第一排。有人特地赶来了。'],
+      ['智', '我只提醒最后一遍。别还没唱完就抢着吸下一句的气。'],
+      ['Rupa', '开场前还有十秒。我们五个都在。'],
+      ['旁白', '灯打开，台下有一路看着她们走到这里的人。仁菜拿起麦克风。终场唱的是《運命の華》。'],
     ],
-    prompt: '对着空大厅再唱一次，先试哪个位置？',
+    prompt: '幕布升起。从哪一个地方听见开场？',
     choices: [
-      { label: '靠近智的键盘，从空拍开始试唱。', person: 'tomo', reply: '智没看仁菜，手指却很自然地等她吸完气才落下。「这次就没跑。」' },
-      { label: '和 Rupa 一起调整贝斯箱的角度。', person: 'rupa', reply: 'Rupa 把一条红胶带贴到地上。「我会站在这儿。你听不见的时候，就看这边。」' },
+      { label: '顺着桃香的琴声往前走。', person: 'momoka', reply: '桃香的手已经压在弦上。她看见仁菜抬头，点了一下头。' },
+      { label: '等智落下第一个音，然后看向观众。', person: 'tomo', reply: '键盘的第一声从身侧传来。台下离麦克风比仁菜想象中还近。' },
     ],
-  },
-  {
-    title: '多出来的八小节', place: '川崎 · 排练室', time: '周五 21:40', focus: 'subaru',
-    lines: [
-      ['旁白', '最后一次走完曲子时，昴没打收尾的那一下。桃香接了一句吉他，智在下一拍换了和弦。五个人就这么多弹了八小节。'],
-      ['昴', '我故意的。我都举了那么久的鼓棒，结果只有桃香姐抬头。'],
-      ['智', '我看到了。谁会想到你真要在最后一个和弦上加八小节。'],
-      ['Rupa', '刚才那段可以留。仁菜，你转个身，我们就知道你还要不要唱。'],
-      ['仁菜', '我要唱。先说好，你看见我转过来，就别提前收啊。'],
-      ['旁白', '第二遍，她们在同一刻放手。音箱噗地响了一声，昴拿鼓棒指着钟。还有三分钟才到排练室关门。'],
-    ],
-    prompt: '把新加的八小节交给谁来带？',
-    choices: [
-      { label: '和昴对一个收尾的鼓点。', person: 'subaru', reply: '昴把两根鼓棒举过头顶。「最后一下看仁菜。然后我们一起落下来。」' },
-      { label: '请 Rupa 留下刚才那段贝斯旋律。', person: 'rupa', reply: 'Rupa 在谱上画了一个拐弯的箭头。「唱到那里时，先等我一拍。」' },
-    ],
-  },
-  {
-    title: '只剩一份节目单', place: '第七出口 Livehouse 外', time: '周六 22:47', focus: 'subaru',
-    lines: [
-      ['旁白', '玻璃门上是手写节目单。「无刺有刺」被挤在第一行。仁菜拿手机拍了一张，照片里只看得见字和自己在玻璃上的倒影。'],
-      ['仁菜', '老板说还剩好多票。我刚才差点把她桌上那一叠全买了。反正写的也是我们的名字。'],
-      ['智', '买回来给谁？壁虎又进不了场。……你明天别把那两拍吞了就行。'],
-      ['Rupa', '店里有位常客说要来，我给她留了一张。票钱她非要自己付。'],
-    ],
-    events: {
-      person: 'subaru',
-      high: ['昴', '我偷偷听了你第一天的录音。已经能从电车声里听出来你在哪儿换气了。明天你没点头，我就一直举着。手酸了算你的。'],
-      low: ['昴', '先定个暗号吧。开场我举起鼓棒，仁菜点头，我再数四拍。这样连我也能冷静一点。'],
-    },
-    prompt: '回家前，仁菜想把哪句话发到群里？',
-    choices: [
-      { label: '「昴，明天等我点头。等我一下就好。」', person: 'subaru', reply: '昴回了一张鼓棒的照片。下面是五个字：「那当然会等」。' },
-      { label: '「智，空下来的两拍我记住了。明天你听。」', person: 'tomo', reply: '过了很久，智回了两行字。「收到。那个地方是我最想听的。」' },
-      { label: '把五个人的节目单照片发给大家。', reply: '昴给照片点了个赞，桃香在下面回了集合时间。仁菜把手机塞进口袋，记下了玻璃上那盏红灯的位置。' },
-    ],
+    after: '这一场唱完，乐队当然还没把所有问题解决。台下那些赶来的人听到了她们。无刺有刺仍要继续练习、继续演出。电视动画就在她们还要往前走的地方收尾。',
   },
 ];
-
-export const endings = {
-  promise: {
-    title: '约定下一场',
-    text: '八小节后，仁菜转过身。昴没收手，Rupa 抬高了贝斯琴颈，智和桃香都跟了上来。又唱了一遍，仁菜终于听清了自己录在电车声后面的那句。收完线，桃香在群里发来下周排练室的预约截图。五个人跑下车站台阶时，正好听见末班车进站。',
-  },
-  bow: {
-    title: '第一次听见那句',
-    text: '最后一个和弦停下，仁菜还握着麦克风。前排有人举手，说她听到了副歌后面那句。智低头收线，嘴角动了一下。昴把仁菜叫到红胶带前，五个人一起向台下鞠躬。',
-  },
-  rehearsal: {
-    title: '回到排练室',
-    text: '仁菜有几次跟丢了鼓点。桃香把吉他音量拧低了一点，Rupa 和昴把节拍撑到了最后。回去的路上，智在演出录音的第三十秒做了个记号。仁菜看完，把耳机重新戴上，在群里问：「周二还是老地方？我想从这儿再来一遍。」',
-  },
-};
 
 export function freshStory() {
   return {
-    day: 0,
+    chapter: 0,
+    phase: 'dialogue',
     stats: { skill: 0, bond: 0, stage: 0 },
     affinity: Object.fromEntries(bandmates.map(id => [id, 0])),
-    result: null,
+    results: [],
   };
 }
 
-export function finishDay(run, choice, action) {
+export function prepareLive(run, choice, action) {
   const affinity = { ...run.affinity };
   if (choice.person) affinity[choice.person] += 1;
   return {
     ...run,
-    day: run.day + 1,
+    phase: 'live',
     stats: { ...run.stats, [action]: run.stats[action] + 2 },
     affinity,
   };
 }
 
-export function trainingPoints(run) {
-  return Math.min(20, training.reduce((total, item) => total + run.stats[item.id] * item.score, 0));
+export function completeLive(run, result) {
+  return {
+    ...run,
+    phase: 'result',
+    results: [...run.results, result],
+  };
 }
 
-export function storyResult(run, result) {
-  const trainingScore = trainingPoints(run);
-  const score = result.accuracy * 0.8 + trainingScore;
-  const friend = Math.max(...Object.values(run.affinity));
-  const ending = score >= 80 && friend >= 2 ? 'promise' : score >= 60 ? 'bow' : 'rehearsal';
-  return { ...result, trainingScore, score, ending };
+export function advanceChapter(run) {
+  const final = run.chapter === chapters.length - 1;
+  return { ...run, chapter: final ? run.chapter : run.chapter + 1, phase: final ? 'complete' : 'dialogue' };
+}
+
+export function trainingPoints(run) {
+  return training.reduce((sum, item) => sum + run.stats[item.id] * item.points, 0);
+}
+
+export function performanceScore(accuracy, bonus) {
+  const score = Math.min(100, accuracy * .84 + bonus);
+  const grade = score >= 88 ? 'S' : score >= 73 ? 'A' : score >= 54 ? 'B' : 'C';
+  return { score, grade };
 }

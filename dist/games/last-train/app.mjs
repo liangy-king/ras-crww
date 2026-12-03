@@ -1,10 +1,12 @@
-import { cast, bandmates, training, days, endings, freshStory, finishDay, storyResult, trainingPoints } from './story.mjs';
-import { keys, tracks, judgments, Performance, bestRecord } from './music.mjs';
-import { StageAudio } from './audio.mjs';
+import { cast, bandmates, training, chapters, freshStory, prepareLive, completeLive, advanceChapter, trainingPoints, performanceScore } from './story.mjs?v=ring1';
+import { keys, tracks, judgments, Performance, bestRecord } from './music.mjs?v=ring1';
+import { portraitMarkup, bindThorns, ringMarkup, RadialPlayfield } from './ring.mjs?v=ring1';
+import { reachedMilestone } from './thorns.mjs?v=ring1';
+import { StageAudio } from './audio.mjs?v=ring1';
 
 const app = document.querySelector('#app');
 const dialog = document.querySelector('#dialog');
-const storageKey = 'gbc-last-train-live-v1';
+const storageKey = 'gbc-tv-live-v1';
 
 function readSave() {
   try {
@@ -20,9 +22,9 @@ let records = saved.records ?? {};
 let muted = saved.muted ?? false;
 const audio = new StageAudio(muted);
 let storageUnavailable = false;
-let section = 'home';
 let scene = { line: 0, choice: null };
 let game = null;
+let storyThorns = null;
 let elapsedFrame;
 let dismissDialog;
 
@@ -68,7 +70,8 @@ function updateSound() {
 }
 
 function render(name, html, { focus = true, scroll = true } = {}) {
-  section = name;
+  storyThorns?.dispose();
+  storyThorns = null;
   document.body.dataset.screen = name;
   const nav = name === 'home' ? 'home' : name === 'free' ? 'free' : game?.mode ?? 'story';
   for (const link of document.querySelectorAll('[data-nav]')) {
@@ -89,28 +92,28 @@ function home(focus = true) {
         <div class="hero-kicker"><span class="status-dot"></span> GIRLS BAND CRY <span class="kicker-divider"></span> 同人游戏</div>
         <h1 id="game-title"><span>末班车</span><span>之前<span class="title-stop">.</span></span></h1>
         <p class="hero-english">LAST TRAIN LIVE</p>
-        <p class="hero-description">末班车开走前，还有一首歌要唱完。</p>
+        <p class="hero-description">从川崎站前，到无刺有刺的舞台。</p>
         <div class="hero-actions">
           ${button(run ? '继续故事' : '开始故事', 'story', 'primary', 'play')}
           ${button('自由演出', 'free', 'ghost', 'arrow')}
         </div>
       </div>
-      <div class="hero-credit"><span>无刺有刺 / TOGENASHI TOGEARI</span><span>川崎 · 第七出口 LIVEHOUSE</span></div>
+      <div class="hero-credit"><span>无刺有刺</span><span>TOGENASHI TOGEARI</span></div>
     </section>
     <section class="home-modes" aria-labelledby="mode-title">
       <div class="section-heading">
         <div><h2 id="mode-title">选择模式</h2><span class="section-en">GAME MODES</span></div>
-        <div class="key-legend"><span>六键操作</span><div>${keycaps()}</div></div>
+        <div class="key-legend"><span>八键操作</span><div>${keycaps()}</div></div>
       </div>
       <div class="mode-grid">
         <button type="button" class="mode-card story-mode" data-action="story">
           <span class="mode-icon">${icon('book', 24)}</span>
-          <span class="mode-copy"><strong>故事模式</strong><span>扮演仁菜，和无刺有刺筹备一场 Live。</span></span>
+          <span class="mode-copy"><strong>动画正篇</strong><span>跟着仁菜走过第 1、7、11 和 13 集。</span></span>
           <span class="mode-arrow">${icon('diagonal', 21)}</span>
         </button>
         <button type="button" class="mode-card free-mode" data-action="free">
           <span class="mode-icon">${icon('pulse', 24)}</span>
-          <span class="mode-copy"><strong>自由演出</strong><span>两首原创曲目，挑战六键准确率和连击。</span></span>
+          <span class="mode-copy"><strong>自由演出</strong><span>四首动画原唱试听，配八键谱面。</span></span>
           <span class="mode-arrow">${icon('diagonal', 21)}</span>
         </button>
       </div>
@@ -124,158 +127,180 @@ function trackRecord(track) {
     : '<span>暂无演出纪录</span>';
 }
 
+const episodeImage = item => `--episode-image: url('./assets/${item.still}.webp')`;
+
+function trackLinks(track) {
+  return `<div class="track-links">
+    <a href="${track.page}" target="_blank" rel="noopener noreferrer">Apple Music 完整版 ↗</a>
+    <a href="https://www.youtube.com/watch?v=${track.video}" target="_blank" rel="noopener noreferrer">官方影像 ↗</a>
+  </div>`;
+}
+
 function free() {
   render('free', `
     <div class="inner-screen">
       <header class="screen-heading">
         <p class="eyebrow">FREE LIVE</p>
         <h1>自由演出<span>.</span></h1>
-        <p>选择曲目。音符到达判定线时，按下键盘或轻触对应轨道。</p>
+        <p>选择曲目，每张谱面使用 30 秒官方原唱试听。音符到外圈时点按，沿青色箭头滑向终点。</p>
       </header>
       <div class="track-grid">
         ${Object.values(tracks).map(track => `
           <article class="track-card track-${track.id}">
-            <div class="track-art"><span class="track-difficulty">${track.difficulty}</span></div>
+            <div class="track-art" style="${episodeImage(track)}"><span class="episode-label">EP. ${track.episode}</span><span class="track-difficulty">${track.difficulty}</span></div>
             <div class="track-info">
               <p class="eyebrow">${track.english}</p>
               <h2>${track.title}</h2>
-              <p>${track.description}</p>
+              <p>${track.mix}</p>
               <div class="track-details"><span>${track.bpm} BPM</span><span>${durationLabel(track.duration)}</span><span>${track.notes.length} 音符</span></div>
               <div class="track-record">${trackRecord(track)}</div>
               ${button('开始演出', 'play-track', 'primary', 'play', track.id)}
+              ${trackLinks(track)}
             </div>
           </article>`).join('')}
       </div>
-      <div class="controls-note"><div>${keycaps()}</div><span>键盘六键 · 手机多点触控 · Esc 暂停</span></div>
+      <div class="controls-note"><div>${keycaps()}</div><span>键盘八键 · 手机多点触控 · Esc 暂停</span></div>
     </div>`);
 }
 
-function daysNav() {
-  return `<ol class="days-nav" aria-label="筹备进度">${Array.from({ length: 7 }, (_, index) =>
-    `<li class="${index < run.day ? 'complete' : ''}" ${index === run.day ? 'aria-current="step"' : ''}><span>${index < run.day ? icon('check', 13) : String(index + 1).padStart(2, '0')}</span><small>${index === 6 ? '演出' : '第 ' + (index + 1) + ' 天'}</small></li>`).join('')}</ol>`;
+function chaptersNav() {
+  return `<ol class="chapters-nav" aria-label="动画正篇进度">${chapters.map((chapter, index) =>
+    `<li class="${index < run.chapter ? 'complete' : ''}" ${index === run.chapter ? 'aria-current="step"' : ''}>
+      <span>${index < run.chapter ? icon('check', 13) : chapter.episode}</span><small>${chapter.title}</small>
+    </li>`).join('')}</ol>`;
 }
 
 function statusPanel() {
   return `<aside class="band-panel">
     <div class="panel-title"><span class="status-dot"></span><h2>无刺有刺</h2><span>TOGENASHI TOGEARI</span></div>
     <div class="panel-stats">
-      ${training.map(item => `<div class="stat"><div>${icon(item.icon, 17)} <span>${item.name}</span><b>${run.stats[item.id]}</b></div><progress max="12" value="${run.stats[item.id]}" aria-label="${item.name}"></progress></div>`).join('')}
+      ${training.map(item => `<div class="stat"><div>${icon(item.icon, 17)} <span>${item.name}</span><b>${run.stats[item.id]}</b></div><progress max="${chapters.length * 2}" value="${run.stats[item.id]}" aria-label="${item.name}"></progress></div>`).join('')}
     </div>
-    <p class="training-score">养成得分 <b>${trainingPoints(run)} / 20</b></p>
+    <p class="training-score">演出加成 <b>+${trainingPoints(run)}</b></p>
     <div class="affinities">
       ${bandmates.map(id => `<div class="affinity"><div class="avatar portrait-${id}" aria-hidden="true"></div><div><strong>${cast[id].name}</strong><span>${cast[id].role}</span></div><b aria-label="好感 ${run.affinity[id]}"><span>♥</span> ${run.affinity[id]}</b></div>`).join('')}
     </div>
-    <p class="save-status" id="save-status">${storageUnavailable ? '当前浏览器无法保存进度' : '每天结束后自动存档'}</p>
+    <p class="save-status" id="save-status">${storageUnavailable ? '当前浏览器无法保存进度' : '演出准备与结算后自动存档'}</p>
   </aside>`;
 }
 
 function story() {
-  const opening = !run;
-  if (opening) {
+  if (!run) {
     run = freshStory();
-    scene = { line: 0, choice: null };
     persist();
   }
-  if (run.result) showResult(run.result, 'story', tracks.live);
-  else if (run.day === days.length) showFinalLive();
-  else showScene();
+  const chapter = chapters[run.chapter];
+  if (run.phase === 'complete') showCredits();
+  else if (run.phase === 'result') showResult(run.results[run.chapter], 'story', tracks[chapter.track]);
+  else if (run.phase === 'live') showChapterLive(chapter);
+  else showScene(chapter);
 }
 
-function currentLines(day) {
-  return day.events
-    ? [...day.lines, run.affinity[day.events.person] >= 2 ? day.events.high : day.events.low]
-    : day.lines;
+function scenePortrait(chapter) {
+  const speaker = chapter.lines[scene.line]?.[0];
+  if (scene.choice !== null) return chapter.choices[scene.choice].person ?? chapter.focus;
+  return Object.keys(cast).find(id => cast[id].short === speaker) ?? chapter.focus;
 }
 
-function scenePortrait(day) {
-  if (scene.choice !== null) return day.choices[scene.choice].person ?? day.focus;
-  const speaker = currentLines(day)[scene.line]?.[0];
-  return Object.keys(cast).find(id => cast[id].short === speaker) ?? day.focus;
+function hasThorns(chapter) {
+  return chapter.lines[scene.line]?.[2] === 'thorn';
 }
 
-function hasThorns(day) {
-  return currentLines(day)[scene.line]?.[2] === 'thorn';
-}
-
-function buildSceneContent() {
-  const day = days[run.day];
-  const lines = currentLines(day);
-  const line = lines[scene.line];
+function buildSceneContent(chapter) {
+  const line = chapter.lines[scene.line];
   if (line) {
     return `<div class="dialogue-body">
       <span class="speaker">${line[0]}</span>
       <p id="current-line" aria-live="polite">${line[1]}</p>
-      <div class="dialogue-bottom"><span>${scene.line + 1} / ${lines.length}</span>${button(scene.line + 1 === lines.length ? '做出选择' : '下一句', 'next-line', 'secondary', 'arrow')}</div>
+      <div class="dialogue-bottom"><span>${scene.line + 1} / ${chapter.lines.length}</span>${button(scene.line + 1 === chapter.lines.length ? '做出选择' : '下一句', 'next-line', 'secondary', 'arrow')}</div>
     </div>`;
   }
 
   if (scene.choice === null) {
     return `<div class="dialogue-body choice-body">
       <span class="speaker">对话选择</span>
-      <p>${day.prompt}</p>
-      <div class="choices">${day.choices.map((choice, i) => button(choice.label, 'choice', 'choice', 'arrow', i)).join('')}</div>
+      <p>${chapter.prompt}</p>
+      <div class="choices">${chapter.choices.map((choice, i) => button(choice.label, 'choice', 'choice', 'arrow', i)).join('')}</div>
     </div>`;
   }
 
-  const choice = day.choices[scene.choice];
+  const choice = chapter.choices[scene.choice];
   return `<div class="dialogue-body training-body">
-    <span class="speaker">排练安排</span>
+    <span class="speaker">演出前准备</span>
     <p>${choice.reply}</p>
-    ${choice.person ? `<p class="affinity-gain">${cast[choice.person].name} 好感 +1 · 完成排练后生效</p>` : ''}
+    ${choice.person ? `<p class="affinity-gain">${cast[choice.person].name} 好感 +1</p>` : ''}
     <div class="training-options">${training.map(item => `<button type="button" data-action="train" data-value="${item.id}">
-      ${icon(item.icon, 22)}<strong>${item.action}</strong><small>${item.description}</small><b>${item.name} +2 · 得分 +${Math.min(20 - trainingPoints(run), item.score * 2)}</b>
+      ${icon(item.icon, 22)}<strong>${item.action}</strong><small>${item.description}</small><b>${item.name} +2 · 得分 +${item.points * 2}</b>
     </button>`).join('')}</div>
   </div>`;
 }
 
-function showScene() {
-  const day = days[run.day];
-  const portrait = scenePortrait(day);
+function storyHeading(chapter, title) {
+  return `<header class="story-heading">
+    <div><p class="eyebrow">EP. ${chapter.episode} / ${chapter.japanese}</p><h1>${title}<span>.</span></h1></div>
+    ${button('重新开始', 'restart-story', 'quiet', 'restart')}
+  </header>`;
+}
+
+function showScene(chapter) {
+  const portrait = scenePortrait(chapter);
   render('story', `
     <div class="inner-screen">
-      <header class="story-heading">
-        <div><p class="eyebrow">STORY MODE / DAY ${String(run.day + 1).padStart(2, '0')}</p><h1>${day.title}<span>.</span></h1></div>
-        ${button('重新开始', 'restart-story', 'quiet', 'restart')}
-      </header>
-      ${daysNav()}
+      ${storyHeading(chapter, chapter.title)}
+      ${chaptersNav()}
       <div class="story-grid">
         <article class="scene-panel">
-          <div class="scene-art scene-${portrait}" data-thorn="${hasThorns(day)}" aria-hidden="true">
-            <div class="scene-thorns"></div><div class="scene-portrait portrait-${portrait}"></div>
-            <span>${day.place} <i></i> ${day.time}</span>
+          <div class="scene-art scene-${portrait}" style="${episodeImage(chapter)}" data-thorns="off" aria-hidden="true">
+            <div class="scene-portrait portrait-${portrait}" ${portrait === 'nina' ? 'hidden' : ''}></div>
+            ${portraitMarkup('story-nina')}
+            <span>${chapter.place}</span>
           </div>
-          <div id="scene-content">${buildSceneContent()}</div>
+          <div id="scene-content">${buildSceneContent(chapter)}</div>
         </article>
         ${statusPanel()}
       </div>
     </div>`);
+  showStoryPortrait(chapter, portrait);
+}
+
+function showStoryPortrait(chapter, portrait) {
+  const art = app.querySelector('.scene-art');
+  const character = art.querySelector('.scene-portrait');
+  const nina = art.querySelector('.thorn-portrait');
+  character.className = `scene-portrait portrait-${portrait}`;
+  character.hidden = portrait === 'nina';
+  nina.hidden = portrait !== 'nina';
+  storyThorns ??= bindThorns(art);
+  if (hasThorns(chapter)) storyThorns.play('story');
+  else storyThorns.clear();
 }
 
 function updateScene(focusAction) {
-  const day = days[run.day];
-  const portrait = scenePortrait(day);
+  const chapter = chapters[run.chapter];
+  const portrait = scenePortrait(chapter);
   const art = document.querySelector('.scene-art');
   art.className = `scene-art scene-${portrait}`;
-  art.dataset.thorn = String(hasThorns(day));
-  document.querySelector('.scene-portrait').className = `scene-portrait portrait-${portrait}`;
+  showStoryPortrait(chapter, portrait);
   const panel = document.querySelector('#scene-content');
-  panel.innerHTML = buildSceneContent();
+  panel.innerHTML = buildSceneContent(chapter);
   panel.querySelector(`[data-action="${focusAction}"]`)?.focus({ preventScroll: true });
 }
 
-function showFinalLive() {
+function showChapterLive(chapter) {
+  const track = tracks[chapter.track];
   render('story', `
     <div class="inner-screen">
-      <header class="story-heading"><div><p class="eyebrow">STORY MODE / DAY 07</p><h1>灯光亮起<span>.</span></h1></div>${button('重新开始', 'restart-story', 'quiet', 'restart')}</header>
-      ${daysNav()}
+      ${storyHeading(chapter, track.title)}
+      ${chaptersNav()}
       <div class="story-grid">
         <article class="scene-panel final-live">
-          <div class="scene-art final-art"><span>第七出口 LIVEHOUSE <i></i> 周日 · 20:00</span></div>
+          <div class="scene-art final-art" style="${episodeImage(chapter)}"><span>${chapter.place}</span></div>
           <div class="dialogue-body">
-            <span class="speaker">仁菜</span>
-            <p>昴举起鼓棒。Rupa 朝我点了点头，智已经把手放在琴键上了。我看了一眼桃香。这一次，电车声不会盖住我了。</p>
-            <div class="controls-note final-controls"><div>${keycaps()}</div><span>按下对应键，或触击轨道。</span></div>
-            ${button('开始最终 Live', 'play-story', 'primary', 'play')}
+            <span class="speaker">${track.mix}</span>
+            <p>跟着 30 秒原唱录音演出。圆点到外圈时点按，沿青色箭头滑向终点。</p>
+            <div class="controls-note final-controls"><div>${keycaps()}</div><span>也可以用手机多指触击轨道</span></div>
+            ${button('开始八键演出', 'play-story', 'primary', 'play')}
+            ${trackLinks(track)}
           </div>
         </article>
         ${statusPanel()}
@@ -283,66 +308,90 @@ function showFinalLive() {
     </div>`);
 }
 
-function gameMarkup(track, mode) {
+function showCredits() {
+  const chapter = chapters.at(-1);
+  render('story', `
+    <div class="inner-screen result-screen">
+      <header class="result-banner" style="${episodeImage(chapter)}">
+        <div><p class="eyebrow">EP. ${chapter.episode} / 正篇完</p><h1>${chapter.title}<span>.</span></h1></div>
+      </header>
+      <article class="result-panel tour-log">
+        <h2>演出记录</h2>
+        <dl class="score-list">${chapters.map((item, index) => {
+          const result = run.results[index];
+          return `<div><dt>${tracks[item.track].title}</dt><dd>${result ? `${result.grade} / ${accuracyLabel(result.accuracy)}` : '已略过'}</dd></div>`;
+        }).join('')}</dl>
+      </article>
+      <div class="result-actions">${button('自由演出', 'free', 'primary', 'play')}${button('重看正篇', 'restart-story', 'secondary', 'restart')}</div>
+    </div>`);
+}
+
+function gameMarkup(track) {
+  const background = track.id === 'nameless' ? {still: 'clubrockhearts'} : track;
   return `
     <div class="game-shell">
-      <header class="game-top">
-        <div><p class="eyebrow">${mode === 'story' ? 'STORY LIVE' : 'FREE LIVE'} / ${track.bpm} BPM</p><h1>${track.title}<span>.</span></h1></div>
-        ${button('暂停', 'pause', 'secondary', 'pause')}
-      </header>
-      <div class="game-stats"><div><span>准确率</span><b id="live-accuracy">0.0%</b></div><div><span>连击</span><b id="live-combo">0</b></div><div><span>时间</span><b id="live-time">00:00</b></div></div>
-      <progress id="play-progress" class="play-progress" max="${track.duration}" value="0" aria-label="曲目进度"></progress>
-      <div class="game-stage">
-        <div class="playfield" aria-label="六键轨道">
-          ${keys.map((key, lane) => `
-            <div class="lane lane-${lane}">
-              <div class="lane-notes" aria-hidden="true"></div>
-              <button type="button" class="lane-key" data-lane="${lane}" aria-label="${key} 轨道"><kbd>${key}</kbd></button>
-            </div>`).join('')}
-          <div class="line-marker" aria-hidden="true"></div>
-          <div class="rhythm-feedback" id="rhythm-feedback" aria-hidden="true"></div>
-          <div class="stage-overlay" id="stage-overlay"><div class="overlay-card"><strong>准备演出</strong><p>正在准备音轨</p></div></div>
+      <section class="radial-stage" data-thorns="off" style="${episodeImage(background)}" aria-labelledby="live-title">
+        <div class="radial-lead">
+          <header class="radial-heading">
+            <p class="eyebrow">EP. ${track.episode} LIVE / ${track.bpm} BPM</p>
+            <h1 id="live-title" lang="ja">${track.title}</h1>
+            <span class="radial-track-mix">${track.mix}</span>
+          </header>
+          ${portraitMarkup('live-nina')}
+          <div class="radial-scores">
+            <div><span>准确率</span><b id="live-accuracy">0.0%</b></div>
+            <div><span>连击</span><b id="live-combo">0</b></div>
+          </div>
         </div>
-      </div>
-      <p class="stage-instruction">音符碰到红线时按键，也可直接触击轨道。<span>Esc 暂停</span></p>
+        <div class="radial-board">${ringMarkup()}</div>
+        <div class="radial-transport">
+          ${button('暂停', 'pause', 'secondary', 'pause')}
+          <progress id="play-progress" class="play-progress" max="${track.duration}" value="0" aria-label="曲目进度"></progress>
+          <span><b id="live-time">00:00</b> / ${durationLabel(track.duration)}</span>
+        </div>
+      </section>
+      <p class="stage-instruction">圆点到外圈时点按。黄音符双押，青色箭头滑向终点。<span>键盘可依次按滑动起点、终点 · Esc 暂停</span></p>
       <p id="game-status" class="sr-only" aria-live="polite"></p>
     </div>`;
 }
 
 function startGame(track, mode) {
-  const session = { track, mode, status: 'loading', offset: 0, nextVisual: 0, visuals: new Map() };
+  const session = { track, mode, status: 'loading', offset: 0, pointers: new Map() };
   game = session;
-  render('game', gameMarkup(track, mode));
+  render('game', gameMarkup(track));
   const get = id => document.getElementById(id);
+  session.ring = new RadialPlayfield(app.querySelector('.radial-field'));
+  session.thorns = bindThorns(app.querySelector('.radial-stage'));
   session.ui = {
-    lanes: Array.from(document.querySelectorAll('.lane')),
-    noteLayers: Array.from(document.querySelectorAll('.lane-notes')),
     progress: get('play-progress'), combo: get('live-combo'), accuracy: get('live-accuracy'),
-    time: get('live-time'), feedback: get('rhythm-feedback'), overlay: get('stage-overlay'), status: get('game-status'),
+    time: get('live-time'), overlay: get('stage-overlay'), status: get('game-status'),
   };
-  session.performance = new Performance(track, (judgment, lane) => {
+  session.performance = new Performance(track, (judgment, lane, previousCombo) => {
     const { ui, performance: live } = session;
-    ui.feedback.textContent = judgments[judgment].label;
-    ui.feedback.dataset.judgment = judgment;
-    session.lastFeedback = performance.now();
-    if (judgment !== 'miss') {
-      const element = ui.lanes[lane];
-      element.classList.add('hit');
-      setTimeout(() => element.classList.remove('hit'), 115);
-    }
+    session.ring.judge(judgment);
+    if (judgment !== 'miss') session.ring.pulse(lane);
+    if (reachedMilestone(previousCombo, live.combo)) session.thorns.play('live');
     ui.combo.textContent = live.combo;
     const total = Object.values(live.counts).reduce((sum, count) => sum + count, 0);
     ui.accuracy.textContent = accuracyLabel(live.accuracy(total));
   });
-  void armGame(session, true);
+  void armGame(session);
 }
 
-async function armGame(session, initial = false) {
+async function armGame(session) {
+  const request = new AbortController();
+  session.request = request;
   session.status = 'loading';
+  session.ui.overlay.hidden = false;
+  session.ui.overlay.innerHTML = '<div class="overlay-card"><strong>准备演出</strong><p>正在连接官方试听音源</p></div>';
+  session.ui.status.textContent = '正在连接官方试听音源';
+  const timeout = setTimeout(() => request.abort(), 21000);
   try {
     await audio.unlock();
-    if (game !== session) return;
-    audio.prepare(session.track);
+    if (game !== session || session.request !== request || session.status !== 'loading') return;
+    await audio.prepare(session.track, request.signal);
+    if (game !== session || session.request !== request || session.status !== 'loading') return;
+    request.signal.throwIfAborted();
     if (document.hidden) {
       session.status = 'paused';
       showPaused(session);
@@ -354,41 +403,21 @@ async function armGame(session, initial = false) {
     session.ui.status.textContent = '三秒后开始演出';
     tick();
   } catch {
-    if (game !== session) return;
+    if (game !== session || session.request !== request || session.status !== 'loading') return;
     session.status = 'error';
     session.ui.overlay.hidden = false;
-    session.ui.overlay.innerHTML = `<div class="overlay-card"><strong>无法播放音轨</strong><p>请确认浏览器允许网页播放音频。</p>${button('重试', 'resume', 'primary', 'restart')}${button('返回', 'exit-game', 'quiet', 'back')}</div>`;
-    if (!initial) session.ui.overlay.querySelector('[data-action="resume"]').focus();
+    session.ui.status.textContent = '官方试听音源暂时无法播放';
+    session.ui.overlay.innerHTML = `<div class="overlay-card"><strong>试听暂时无法播放</strong><p>可以重试，或打开官方来源。</p>
+      <div class="overlay-actions">${button('重试', 'resume', 'primary', 'restart')}${session.mode === 'story' ? button('略过演出', 'skip-live', 'secondary') : button('返回曲目', 'exit-game', 'secondary', 'back')}</div>
+      ${trackLinks(session.track)}</div>`;
+    session.ui.overlay.querySelector('[data-action="resume"]').focus({ preventScroll: true });
+  } finally {
+    clearTimeout(timeout);
   }
 }
 
 function sessionTime(session) {
   return audio.time() - session.start + session.offset;
-}
-
-function drawNotes(session, time) {
-  const leadTime = 1.65;
-  const notes = session.performance.notes;
-  while (session.nextVisual < notes.length) {
-    const note = notes[session.nextVisual];
-    if (note.time > time + leadTime) break;
-    session.nextVisual += 1;
-    if (note.judgment) continue;
-    const element = document.createElement('div');
-    element.className = 'falling-note';
-    session.ui.noteLayers[note.lane].append(element);
-    session.visuals.set(note, element);
-  }
-
-  for (const [note, element] of session.visuals) {
-    if (note.judgment) {
-      element.remove();
-      session.visuals.delete(note);
-    } else {
-      const y = (1 - (note.time - time) / leadTime) * 100;
-      element.style.top = `${y}%`;
-    }
-  }
 }
 
 function tick() {
@@ -410,16 +439,18 @@ function tick() {
       session.ui.status.textContent = '演出开始';
     }
     session.performance.advance(time);
+    for (const lane of session.pointers.values()) {
+      if (lane !== null) session.performance.completeSlide(lane, time, true);
+    }
     session.ui.progress.value = time;
     session.ui.time.textContent = durationLabel(Math.floor(time));
-    if (session.lastFeedback && performance.now() - session.lastFeedback > 440) session.ui.feedback.textContent = '';
     if (time >= session.track.duration) {
       finishPerformance(session);
       return;
     }
   }
   const displayTime = session.offset > 0 && beforeStart ? session.offset : time;
-  drawNotes(session, displayTime);
+  session.ring.draw(session.performance.notes, displayTime);
   elapsedFrame = requestAnimationFrame(tick);
 }
 
@@ -431,18 +462,25 @@ function showPaused(session) {
 
 function pauseGame() {
   const session = game;
-  if (!session || !['countdown', 'playing'].includes(session.status)) return;
+  if (!session || !['loading', 'countdown', 'playing'].includes(session.status)) return;
+  if (session.status === 'loading') session.request?.abort();
   if (session.status === 'playing') {
     session.offset = Math.min(session.track.duration - 0.001, Math.max(session.offset, sessionTime(session)));
     session.performance.advance(session.offset);
   }
   session.status = 'paused';
+  session.pointers.clear();
+  session.ring.clearFeedback();
+  session.thorns.clear();
   cancelAnimationFrame(elapsedFrame);
   audio.stop();
   showPaused(session);
 }
 
 function endGame() {
+  game?.request?.abort();
+  game?.ring.clearFeedback();
+  game?.thorns.dispose();
   cancelAnimationFrame(elapsedFrame);
   audio.stop();
   game = null;
@@ -454,8 +492,9 @@ function finishPerformance(session) {
   const { mode, track } = session;
   endGame();
   if (mode === 'story') {
-    result = storyResult(run, result);
-    run = { ...run, result };
+    const bonus = trainingPoints(run);
+    result = { ...result, bonus, ...performanceScore(result.accuracy, bonus) };
+    run = completeLive(run, result);
   } else {
     records[track.id] = bestRecord(records[track.id], result);
   }
@@ -465,21 +504,22 @@ function finishPerformance(session) {
 
 function showResult(result, mode, track) {
   const storyMode = mode === 'story';
-  const ending = storyMode ? endings[result.ending] : null;
+  const chapter = storyMode ? chapters[run.chapter] : null;
   render(storyMode ? 'story' : 'free', `
     <div class="inner-screen result-screen">
-      <header class="result-banner">
-        <div><p class="eyebrow">${storyMode ? '故事结局' : 'FREE LIVE / 演出结算'}</p><h1>${ending?.title ?? track.title}<span>.</span></h1>
-        <p>${ending?.text ?? '演出已结束。你的纪录保存在此浏览器。'}</p></div>
+      <header class="result-banner" style="${episodeImage(track)}">
+        <div><p class="eyebrow">EP. ${track.episode} / ${result ? '演出结算' : '演出已略过'}</p><h1>${track.title}<span>.</span></h1>
+        <p>${chapter?.after ?? '演出已结束。你的纪录保存在此浏览器。'}</p></div>
       </header>
-      <div class="result-grid">
+      ${result ? `<div class="result-grid">
         <article class="result-panel"><h2>演出成绩</h2><div class="result-numbers"><div><span>准确率</span><b>${accuracyLabel(result.accuracy)}</b></div><div><span>最高连击</span><b>${result.maxCombo}</b></div></div><div class="result-judgments">${Object.entries(result.counts).map(([key, count]) => `<div data-judgment="${key}"><span>${judgments[key].label}</span><b>${count}</b></div>`).join('')}</div></article>
         <article class="result-panel"><h2>${storyMode ? '综合评价' : '个人纪录'}</h2>
-          ${storyMode ? `<dl class="score-list"><div><dt>演出得分</dt><dd>${formatted(result.accuracy * 0.8)} / 80</dd></div><div><dt>养成得分</dt><dd>${result.trainingScore} / 20</dd></div><div><dt>综合评价</dt><dd>${formatted(result.score)} / 100</dd></div><div><dt>最高好感</dt><dd>${Math.max(...Object.values(run.affinity))}</dd></div></dl>`
+          ${storyMode ? `<dl class="score-list"><div><dt>演出得分</dt><dd>${formatted(result.accuracy * .84)} / 84</dd></div><div><dt>排练加成</dt><dd>+${result.bonus}</dd></div><div><dt>综合评价</dt><dd>${result.grade} / ${formatted(result.score)}</dd></div></dl>`
           : `<div class="result-record">${trackRecord(track)}</div>`}
         </article>
-      </div>
-      <div class="result-actions">${storyMode ? button('重新开始故事', 'restart-story', 'primary', 'restart') + button('返回首页', 'home', 'secondary', 'back') : button('再演一次', 'play-track', 'primary', 'restart', track.id) + button('返回曲目选择', 'free', 'secondary', 'back')}</div>
+      </div>` : ''}
+      <div class="result-actions">${storyMode ? button(run.chapter === chapters.length - 1 ? '查看演出记录' : '下一章', 'next-chapter', 'primary', 'arrow') + button('返回首页', 'home', 'secondary', 'back') : button('再演一次', 'play-track', 'primary', 'restart', track.id) + button('返回曲目选择', 'free', 'secondary', 'back')}</div>
+      ${trackLinks(track)}
     </div>`);
 }
 
@@ -524,14 +564,14 @@ const actions = {
   },
   'next-line': () => {
     scene.line += 1;
-    updateScene(scene.line < currentLines(days[run.day]).length ? 'next-line' : 'choice');
+    updateScene(scene.line < chapters[run.chapter].lines.length ? 'next-line' : 'choice');
   },
   choice: value => {
     scene.choice = Number(value);
     updateScene('train');
   },
   train: value => {
-    run = finishDay(run, days[run.day].choices[scene.choice], value);
+    run = prepareLive(run, chapters[run.chapter].choices[scene.choice], value);
     scene = { line: 0, choice: null };
     persist();
     story();
@@ -543,7 +583,20 @@ const actions = {
     story();
   }),
   'play-track': value => startGame(tracks[value], 'free'),
-  'play-story': () => startGame(tracks.live, 'story'),
+  'play-story': () => startGame(tracks[chapters[run.chapter].track], 'story'),
+  'skip-live': () => {
+    if (game?.mode !== 'story' || game.status !== 'error') return;
+    endGame();
+    run = completeLive(run, null);
+    persist();
+    story();
+  },
+  'next-chapter': () => {
+    run = advanceChapter(run);
+    scene = { line: 0, choice: null };
+    persist();
+    story();
+  },
   pause: () => {
     pauseGame();
     game?.ui.overlay.querySelector('[data-action="resume"]')?.focus();
@@ -562,19 +615,37 @@ document.addEventListener('click', event => {
 });
 
 function playLane(lane) {
-  if (game?.status === 'playing') game.performance.hit(lane, sessionTime(game));
+  if (game?.status !== 'playing') return;
+  const result = game.performance.hit(lane, sessionTime(game));
+  if (result !== 'complete') game.ring.pulse(lane);
 }
 
 app.addEventListener('pointerdown', event => {
-  const lane = event.target.closest('.lane');
-  if (!lane || game?.status !== 'playing' || (event.pointerType === 'mouse' && event.button !== 0)) return;
+  const pad = event.target.closest('.radial-pad');
+  if (!pad || game?.status !== 'playing' || event.button !== 0) return;
   event.preventDefault();
-  playLane(game.ui.lanes.indexOf(lane));
+  const lane = Number(pad.dataset.lane);
+  game.pointers.set(event.pointerId, lane);
+  game.ring.element.setPointerCapture(event.pointerId);
+  playLane(lane);
 });
 
+app.addEventListener('pointermove', event => {
+  if (game?.status !== 'playing' || !game.pointers.has(event.pointerId)) return;
+  const pad = document.elementFromPoint(event.clientX, event.clientY)?.closest('.radial-pad');
+  const lane = pad ? Number(pad.dataset.lane) : null;
+  if (lane === game.pointers.get(event.pointerId)) return;
+  game.pointers.set(event.pointerId, lane);
+  if (lane !== null) game.performance.completeSlide(lane, sessionTime(game));
+});
+
+for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+  app.addEventListener(type, event => game?.pointers.delete(event.pointerId));
+}
+
 app.addEventListener('click', event => {
-  const target = event.target.closest('[data-lane]');
-  if (event.detail === 0 && target) playLane(Number(target.dataset.lane));
+  const pad = event.target.closest('.radial-pad');
+  if (event.detail === 0 && pad) playLane(Number(pad.dataset.lane));
 });
 
 document.addEventListener('keydown', event => {
@@ -588,20 +659,14 @@ document.addEventListener('keydown', event => {
   const lane = keys.findIndex(key => event.code === `Key${key}`);
   if (lane === -1) return;
   event.preventDefault();
-  if (!event.repeat) {
-    game.ui.lanes[lane].classList.add('pressed');
-    playLane(lane);
-  }
+  if (!event.repeat) playLane(lane);
 });
 
-document.addEventListener('keyup', event => {
-  const lane = keys.findIndex(key => event.code === `Key${key}`);
-  if (lane !== -1) game?.ui.lanes[lane].classList.remove('pressed');
-});
-
-window.addEventListener('blur', () => game?.ui.lanes.forEach(lane => lane.classList.remove('pressed')));
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) pauseGame();
+  if (document.hidden) {
+    pauseGame();
+    storyThorns?.clear();
+  }
 });
 
 updateSound();
