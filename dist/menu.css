@@ -21,3 +21,14 @@ dialog{width:min(660px,calc(100% - 32px));max-height:85svh;background:var(--surf
 .character-duo{grid-template-rows:minmax(0,1fr)}.character-duo figure{min-height:0;max-height:100%}.character-duo img{flex-shrink:0}
 @media(min-width:761px){.footer-player{right:13%}.key-hints{right:13%}}
 @media(max-width:760px){.site-pets .site-pet{width:54px;height:59px}.key-hints{gap:8px}}
+
+@media (min-width: 761px) and (max-height: 560px) {
+  body[data-route="works"] .menu-layout {
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  body[data-route="works"] .sidebar {
+    justify-content: flex-start;
+    overflow-y: auto;
+  }
+}
